@@ -440,12 +440,14 @@ fn create_spinner(msg: &str) -> ProgressBar {
     spinner
 }
 
-/// Truncates a title to a maximum length for display
+/// Truncates a title to a maximum number of characters for display
 fn truncate_title(title: &str, max_len: usize) -> String {
-    if title.len() <= max_len {
+    if title.chars().count() <= max_len {
         title.to_string()
     } else {
-        format!("{}...", &title[..max_len.saturating_sub(3)])
+        // Count characters, not bytes: slicing inside a multi-byte character panics
+        let short: String = title.chars().take(max_len.saturating_sub(3)).collect();
+        format!("{}...", short)
     }
 }
 
@@ -470,4 +472,24 @@ fn download_photos_with_progress(
     }
 
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_title;
+
+    #[test]
+    fn truncate_title_handles_multibyte_at_cut() {
+        // Non-breaking space occupies bytes 36..38, so byte 37 is not a char boundary
+        let title = format!("{}\u{a0}{}", "a".repeat(36), "b".repeat(20));
+        assert_eq!(
+            truncate_title(&title, 40),
+            format!("{}\u{a0}...", "a".repeat(36))
+        );
+    }
+
+    #[test]
+    fn truncate_title_keeps_short_titles() {
+        assert_eq!(truncate_title("Caf\u{e9}", 4), "Caf\u{e9}");
+    }
 }

@@ -282,7 +282,7 @@ impl Client {
                             let redirect_html = resp.text().unwrap_or_default();
                             debug!(
                                 "Redirect page preview: {}",
-                                &redirect_html[..std::cmp::min(300, redirect_html.len())]
+                                redirect_html.chars().take(300).collect::<String>()
                             );
                         }
                         Err(e) => {
@@ -305,7 +305,7 @@ impl Client {
         debug!("Post-login response body length: {} chars", html.len());
         debug!(
             "Post-login response preview: {}",
-            &html[..std::cmp::min(500, html.len())]
+            html.chars().take(500).collect::<String>()
         );
 
         // Look for specific error messages in the response
@@ -378,7 +378,7 @@ impl Client {
         Err(AppError::Generic(format!(
             "Login failed with status: {}. Response preview: {}",
             status,
-            &html[..std::cmp::min(200, html.len())]
+            html.chars().take(200).collect::<String>()
         )))
     }
 
@@ -729,14 +729,14 @@ impl Client {
         debug!("Parsing JSON response for posts");
         debug!(
             "JSON response preview: {}",
-            &json_str[..std::cmp::min(1000, json_str.len())]
+            json_str.chars().take(1000).collect::<String>()
         );
 
         // Also log the full structure of the first post for debugging
         if json_str.len() > 10 {
             debug!(
                 "Full JSON response (first 2000 chars): {}",
-                &json_str[..std::cmp::min(2000, json_str.len())]
+                json_str.chars().take(2000).collect::<String>()
             );
         }
 
@@ -1357,8 +1357,8 @@ fn sanitize_filename(input: &str) -> String {
     );
 
     // Truncate if too long
-    if result.len() > 50 {
-        result.truncate(50);
+    if let Some((idx, _)) = result.char_indices().nth(50) {
+        result.truncate(idx);
     }
 
     result
